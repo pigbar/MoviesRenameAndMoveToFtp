@@ -138,6 +138,33 @@ public class AppMoveFileToFtpTest
         assertNull(ContentCleaner.cleanContent(null));
     }
 
+    // --- FileHandler.moviesExt: immutable, filled once ---
+
+    /** Building more FileHandlers must not duplicate the extension entries. */
+    public void testMoviesExtNotDuplicatedPerInstance() {
+        int size = FileHandler.moviesExt.size();
+        new FileHandler();
+        new FileHandler();
+        assertEquals(size, FileHandler.moviesExt.size());
+    }
+
+    /** The list is shared static state, so it must not be writable by callers. */
+    public void testMoviesExtIsImmutable() {
+        try {
+            FileHandler.moviesExt.add(".BOGUS");
+            fail("moviesExt should be immutable");
+        } catch (UnsupportedOperationException expected) {
+            // expected
+        }
+    }
+
+    /** Container formats actually in use must all be recognised. */
+    public void testMoviesExtRecognisesCommonContainers() {
+        for (String ext : new String[] {".MP4", ".MKV", ".AVI", ".MOV", ".WEBM", ".FLV", ".AVCHD"}) {
+            assertTrue("missing " + ext, FileHandler.moviesExt.contains(ext));
+        }
+    }
+
     /** An unreadable local file is skipped (returns false) instead of aborting the batch. */
     public void testUploadFileMissingLocalReturnsFalse() {
         // The missing-file path returns before the FTPClient is used, so an unconnected

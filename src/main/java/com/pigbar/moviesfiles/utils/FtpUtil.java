@@ -173,6 +173,10 @@ public class FtpUtil {
                 for (FTPFile file : ftpClient.listFiles()){
                     if (file.isDirectory()){
                         checkAndRenameFtpFilesInRootDir(rootDir + File.separator + file.getName(), filesExts, ftpClient);
+                        // The recursive call leaves the working directory inside the child
+                        // (isExistPath does a CWD). Restore it, otherwise the relative
+                        // rename() below would target whatever directory we descended into.
+                        ftpClient.changeWorkingDirectory(rootDir);
                     } else {
                         String extension = FileNameUtil.getExtFromFileName(file.getName());
                         if (filesExts.contains(extension.toUpperCase())){

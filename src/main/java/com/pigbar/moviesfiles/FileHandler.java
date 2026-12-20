@@ -7,7 +7,6 @@ import org.apache.commons.net.ftp.FTPClient;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -20,18 +19,14 @@ public class FileHandler {
     public final static String HOST_NAME = "192.168.50.1";
     public final static int DEFAULT_PORT = 0;
     public final static String DOWNLOAD_DIR = "/home/pigbar/Torrents/Downloaded";
-    public final static List<String> moviesExt = new ArrayList<>();
+    /**
+     * Recognised movie extensions, upper case and dot-prefixed. Immutable and filled
+     * once at class-init: it used to be an empty list appended to from the constructor,
+     * so every extra {@code new FileHandler()} duplicated all of the entries.
+     */
+    public final static List<String> moviesExt =
+            List.of(".MP4", ".MKV", ".MOV", ".AVI", ".AVCHD", ".WEBM", ".FLV");
     public final static Logger logger = Logger.getLogger(FileHandler.class.getName());
-
-    public FileHandler() {
-        moviesExt.add(".MP4");
-        moviesExt.add(".MKV");
-        moviesExt.add(".MOV");
-        moviesExt.add(".AVI");
-        moviesExt.add(".AVCHD");
-        moviesExt.add(".WEBM");
-        moviesExt.add(".FLV");
-    }
 
     public void processDownloadedMovies(boolean overrideExistingFiles) {
         renameFilesInDirectory(DOWNLOAD_DIR);
