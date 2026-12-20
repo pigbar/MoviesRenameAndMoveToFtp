@@ -167,45 +167,73 @@ public class FtpUtil {
         return success;
     }
 
+    /**
+     * Rename the movie file {@code rootDir} holds plus {@code rootDir} itself to match,
+     * then do the same for every subdirectory underneath.
+     *
+     * <p>A folder is still assumed to hold at most one movie, and that movie is what gives
+     * the folder its name — but a folder may also hold subdirectories, which are walked
+     * regardless of where they appear in the listing.
+     *
+     * <p>The three steps are ordered deliberately: the movie file is renamed first, while
+     * the working directory is still {@code rootDir} (its rename is relative); the children
+     * are walked next; and {@code rootDir} is renamed last, because renaming it invalidates
+     * the paths the recursion is built from.
+     */
     public static void checkAndRenameFtpFilesInRootDir(String rootDir, List<String> filesExts, FTPClient ftpClient){
-        if (isExistPath(rootDir, ftpClient)){
-            try {
-                for (FTPFile file : ftpClient.listFiles()){
-                    if (file.isDirectory()){
-                        checkAndRenameFtpFilesInRootDir(rootDir + File.separator + file.getName(), filesExts, ftpClient);
-                        // The recursive call leaves the working directory inside the child
-                        // (isExistPath does a CWD). Restore it, otherwise the relative
-                        // rename() below would target whatever directory we descended into.
-                        ftpClient.changeWorkingDirectory(rootDir);
+        if (!isExistPath(rootDir, ftpClient)) {
+            return;
+        }
+        try {
+            // Snapshot the listing: entries get renamed below and the recursion moves the
+            // working directory around, so it cannot be re-read reliably mid-walk.
+            FTPFile[] entries = ftpClient.listFiles();
+
+            // 1. The movie file, if any, and the name it implies for this folder.
+            String desiredDirName = null;
+            for (FTPFile file : entries) {
+                if (file.isDirectory()) {
+                    continue;
+                }
+                String extension = FileNameUtil.getExtFromFileName(file.getName());
+                if (!filesExts.contains(extension.toUpperCase())) {
+                    continue;
+                }
+                String newFileName = FileNameUtil.formatFileName(file.getName());
+                if (!newFileName.equalsIgnoreCase(file.getName())) {
+                    if (ftpClient.rename(file.getName(), newFileName)) {
+                        logger.info(String.format(FILE_RENAMED, file.getName(), newFileName));
                     } else {
-                        String extension = FileNameUtil.getExtFromFileName(file.getName());
-                        if (filesExts.contains(extension.toUpperCase())){
-                            String newFileName = FileNameUtil.formatFileName(file.getName());
-                            if (!newFileName.equalsIgnoreCase(file.getName())){
-                                if (ftpClient.rename(file.getName(), newFileName)){
-                                    logger.info(String.format(FILE_RENAMED, file.getName(), newFileName));
-                                } else {
-                                    logger.info(String.format(CANNOT_RENAME_FILE, file.getName(), newFileName));
-                                    return;
-                                }
-                            }
-                            newFileName = FileNameUtil.getFileNameWithOutExt(newFileName);
-                            if (!FileNameUtil.getLastMemberFromPath(rootDir).equalsIgnoreCase(
-                                    newFileName)){
-                                String parentPath = FileNameUtil.getParentPath(rootDir);
-                                if (ftpClient.rename(rootDir, parentPath + File.separator + newFileName)){
-                                    logger.info(String.format(FILE_RENAMED, rootDir, newFileName));
-                                } else {
-                                    logger.info(String.format(CANNOT_RENAME_FILE, rootDir, newFileName));
-                                }
-                            }
-                            return;
-                        }
+                        // Leave the folder name alone as well, so folder and file cannot end
+                        // up disagreeing. The subdirectories are still worth walking.
+                        logger.info(String.format(CANNOT_RENAME_FILE, file.getName(), newFileName));
+                        break;
                     }
                 }
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+                desiredDirName = FileNameUtil.getFileNameWithOutExt(newFileName);
+                break; // one movie per folder
             }
+
+            // 2. Subdirectories, while rootDir still points at this folder.
+            for (FTPFile file : entries) {
+                if (!file.isDirectory() || ".".equals(file.getName()) || "..".equals(file.getName())) {
+                    continue;
+                }
+                checkAndRenameFtpFilesInRootDir(rootDir + File.separator + file.getName(), filesExts, ftpClient);
+            }
+
+            // 3. This folder, now that nothing else depends on its path.
+            if (desiredDirName != null
+                    && !FileNameUtil.getLastMemberFromPath(rootDir).equalsIgnoreCase(desiredDirName)) {
+                String newPath = FileNameUtil.getParentPath(rootDir) + File.separator + desiredDirName;
+                if (ftpClient.rename(rootDir, newPath)) {
+                    logger.info(String.format(FILE_RENAMED, rootDir, desiredDirName));
+                } else {
+                    logger.info(String.format(CANNOT_RENAME_FILE, rootDir, desiredDirName));
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 }
