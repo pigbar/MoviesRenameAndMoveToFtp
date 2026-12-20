@@ -138,6 +138,33 @@ public class AppMoveFileToFtpTest
         assertNull(ContentCleaner.cleanContent(null));
     }
 
+    // --- FileNameUtil.isExtrasDirName: Plex local-extras folders ---
+
+    public void testRecognisesPlexExtrasFolders() {
+        for (String name : new String[] {"Behind The Scenes", "Deleted Scenes", "Featurettes",
+                "Interviews", "Scenes", "Shorts", "Trailers", "Other", "Extras", "Specials"}) {
+            assertTrue("not recognised: " + name, FileNameUtil.isExtrasDirName(name));
+        }
+    }
+
+    /** Case and separator are ignored, so folders flattened by an earlier run still match. */
+    public void testExtrasFolderMatchingIsLenient() {
+        assertTrue(FileNameUtil.isExtrasDirName("behind the scenes"));
+        assertTrue(FileNameUtil.isExtrasDirName("Behind.The.Scenes"));
+        assertTrue(FileNameUtil.isExtrasDirName("BEHIND_THE_SCENES"));
+        assertTrue(FileNameUtil.isExtrasDirName("Deleted-Scenes"));
+        assertTrue(FileNameUtil.isExtrasDirName("  Featurettes  "));
+    }
+
+    /** A movie folder must never be mistaken for an extras folder. */
+    public void testMovieFoldersAreNotExtras() {
+        assertFalse(FileNameUtil.isExtrasDirName("Wildwood.2026.2160p.4K.WEB-[YTS.GG]"));
+        assertFalse(FileNameUtil.isExtrasDirName("Deleted.Scenes.From.A.Marriage.2019"));
+        assertFalse(FileNameUtil.isExtrasDirName("zz extras"));
+        assertFalse(FileNameUtil.isExtrasDirName(""));
+        assertFalse(FileNameUtil.isExtrasDirName(null));
+    }
+
     // --- FileHandler.moviesExt: immutable, filled once ---
 
     /** Building more FileHandlers must not duplicate the extension entries. */

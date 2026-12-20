@@ -222,9 +222,13 @@ public class FtpUtil {
                 checkAndRenameFtpFilesInRootDir(rootDir + File.separator + file.getName(), filesExts, ftpClient);
             }
 
-            // 3. This folder, now that nothing else depends on its path.
+            // 3. This folder, now that nothing else depends on its path. An extras folder
+            //    keeps its name for the same reason as in FileHandler.renameFilesInDirectory:
+            //    Plex looks local extras up by folder name.
+            String currentDirName = FileNameUtil.getLastMemberFromPath(rootDir);
             if (desiredDirName != null
-                    && !FileNameUtil.getLastMemberFromPath(rootDir).equalsIgnoreCase(desiredDirName)) {
+                    && !FileNameUtil.isExtrasDirName(currentDirName)
+                    && !currentDirName.equalsIgnoreCase(desiredDirName)) {
                 String newPath = FileNameUtil.getParentPath(rootDir) + File.separator + desiredDirName;
                 if (ftpClient.rename(rootDir, newPath)) {
                     logger.info(String.format(FILE_RENAMED, rootDir, desiredDirName));

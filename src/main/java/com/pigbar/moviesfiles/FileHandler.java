@@ -154,6 +154,13 @@ public class FileHandler {
         if (rootDir.getAbsolutePath().equalsIgnoreCase(DOWNLOAD_DIR)) {
             return;
         }
+        // An extras folder keeps the name it has: Plex finds local extras by folder name,
+        // so renaming one after the movie beside it would hide its contents. The files
+        // inside it have still been sanitised by the loop above.
+        if (FileNameUtil.isExtrasDirName(rootDir.getName())) {
+            logger.info("Extras folder, keeping its name : " + rootDir.getName());
+            return;
+        }
         String newDirName = (movieBaseName != null && !movieBaseName.isEmpty())
                 ? movieBaseName
                 : ContentCleaner.cleanContent(rootDir.getName());

@@ -3,8 +3,30 @@ package com.pigbar.moviesfiles.utils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
+import java.util.Set;
 
 public class FileNameUtil {
+
+    /**
+     * Folder names Plex recognises as local extras, lower case. Plex looks these up by
+     * name, so such a folder has to keep the name it has rather than be renamed after
+     * the movie sitting next to it.
+     */
+    private static final Set<String> EXTRAS_DIR_NAMES = Set.of(
+            "behind the scenes", "deleted scenes", "featurettes", "interviews",
+            "scenes", "shorts", "trailers", "other", "extras", "specials");
+
+    /**
+     * Whether {@code dirName} names one of Plex's local-extras folders. Matching ignores
+     * case and treats . _ - and whitespace as the same separator, so a folder already
+     * flattened to "Behind.The.Scenes" by an earlier run is still recognised.
+     */
+    public static boolean isExtrasDirName(String dirName) {
+        if (StringUtils.isEmpty(dirName)) {
+            return false;
+        }
+        return EXTRAS_DIR_NAMES.contains(dirName.trim().toLowerCase().replaceAll("[._\\-\\s]+", " "));
+    }
 
     /**
      * Sanitise a file name to an ASCII-safe, Plex-friendly form. The extension is
