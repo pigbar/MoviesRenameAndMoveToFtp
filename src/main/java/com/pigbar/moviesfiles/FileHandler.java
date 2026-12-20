@@ -25,6 +25,7 @@ public class FileHandler {
 
     public FileHandler() {
         moviesExt.add(".MP4");
+        moviesExt.add(".MKV");
         moviesExt.add(".MOV");
         moviesExt.add(".AVI");
         moviesExt.add(".AVCHD");
